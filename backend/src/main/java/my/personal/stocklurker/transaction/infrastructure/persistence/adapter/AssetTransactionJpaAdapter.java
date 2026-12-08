@@ -9,7 +9,7 @@ import my.personal.stocklurker.asset.infrastructure.persistence.repository.Asset
 import my.personal.stocklurker.common.domain.exception.ErrorEnum;
 import my.personal.stocklurker.market.infrastructure.persistence.repository.MarketJpaRepository;
 import my.personal.stocklurker.common.domain.exception.CustomException;
-import my.personal.stocklurker.transaction.domain.exception.TransactionException;
+import my.personal.stocklurker.transaction.domain.exception.AssetTransactionException;
 import my.personal.stocklurker.transaction.domain.model.AssetTransaction;
 import my.personal.stocklurker.transaction.domain.port.out.AssetTransactionPort;
 import my.personal.stocklurker.transaction.infrastructure.persistence.entity.AssetTransactionEntity;
@@ -57,13 +57,13 @@ public class AssetTransactionJpaAdapter implements AssetTransactionPort {
     public AssetTransaction save(AssetTransaction assetTransaction) {
         AssetTransactionEntity assetTransactionEntity = assetTransactionEntityMapper.toEntity(assetTransaction);
 
-        Optional<AssetEntity> assetEntityOpt =  assetJpaRepository.findByIsin(assetTransaction.asset.isin.value());
-        AssetEntity assetEntity = assetEntityOpt.orElseGet(() -> assetEntityMapper.toEntity(assetPort.save(assetTransaction.asset)));
+        Optional<AssetEntity> assetEntityOpt =  assetJpaRepository.findByIsin(assetTransaction.getAsset().getIsin().value());
+        AssetEntity assetEntity = assetEntityOpt.orElseGet(() -> assetEntityMapper.toEntity(assetPort.save(assetTransaction.getAsset())));
         assetTransactionEntity.setAsset(assetEntity);
 
-        Optional<MarketEntity> marketEntityOpt = marketJpaRepository.findByCode(assetTransactionEntity.market.code);
+        Optional<MarketEntity> marketEntityOpt = marketJpaRepository.findByCode(assetTransactionEntity.getMarket().getCode());
         MarketEntity marketEntity = marketEntityOpt
-                .orElseThrow(() -> new CustomException(ErrorEnum.UNRECOGNIZED_MARKET, assetTransactionEntity.market.code));
+                .orElseThrow(() -> new CustomException(ErrorEnum.UNRECOGNIZED_MARKET, assetTransactionEntity.getMarket().getCode()));
         assetTransactionEntity.setMarket(marketEntity);
 
         return assetTransactionEntityMapper.toDomain(assetTransactionJpaRepository.save(assetTransactionEntity));
@@ -72,16 +72,16 @@ public class AssetTransactionJpaAdapter implements AssetTransactionPort {
     @Override
     public UUID delete(UUID id) {
         AssetTransactionEntity entity = assetTransactionJpaRepository.findById(id)
-                .orElseThrow(() -> new TransactionException(ErrorEnum.TRANSACTION_NOT_FOUND, id.toString()));
+                .orElseThrow(() -> new AssetTransactionException(ErrorEnum.TRANSACTION_NOT_FOUND, id.toString()));
         assetTransactionJpaRepository.delete(entity);
         return id;
     }
 
     @Override
     public AssetTransaction update(AssetTransaction newAssetTransaction) {
-        Optional<AssetTransactionEntity> entityOpt = assetTransactionJpaRepository.findById(newAssetTransaction.id);
+        Optional<AssetTransactionEntity> entityOpt = assetTransactionJpaRepository.findById(newAssetTransaction.getId());
         if (entityOpt.isEmpty()) {
-            throw new TransactionException(ErrorEnum.TRANSACTION_NOT_FOUND, newAssetTransaction.id.toString());
+            throw new AssetTransactionException(ErrorEnum.TRANSACTION_NOT_FOUND, newAssetTransaction.getId().toString());
         }
         AssetTransactionEntity entity = entityOpt.get();
         assetTransactionEntityMapper.update(entity, newAssetTransaction);

@@ -33,9 +33,9 @@ public class GetAllPortfolioService implements GetAllPortfolioUseCase {
             if (portfolioPosition.hasNoShares()) {
                 continue;
             }
-            AssetOnlineInfo onlineAsset = assetPricePort.scrapAsset(portfolioPosition.asset.isin);
+            AssetOnlineInfo onlineAsset = assetPricePort.scrapAsset(portfolioPosition.asset.getIsin());
             portfolioPosition.setMarketPrice(onlineAsset.bid);
-            portfolioPosition.setAverageBuyPrice(getAssetCostSinceAliveUseCase.execute(portfolioPosition.asset.isin));
+            portfolioPosition.setAverageBuyPrice(getAssetCostSinceAliveUseCase.execute(portfolioPosition.asset.getIsin()));
         }
 
         return portfolio;

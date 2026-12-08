@@ -6,6 +6,8 @@ export interface AssetTransactionDTO {
   asset: AssetDTO;
   shares: number;
   price: number;
+  tax: number;
+  commission: number;
   timestamp: string;
   market: string;
   transactionType: TransactionType;

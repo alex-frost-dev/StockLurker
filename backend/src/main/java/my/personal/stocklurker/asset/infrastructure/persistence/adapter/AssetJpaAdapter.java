@@ -24,7 +24,7 @@ public class AssetJpaAdapter implements AssetPort {
     }
 
     public Asset save(Asset asset) {
-        Optional<AssetEntity> savedAssetEntity = assetRepository.findByIsin(asset.isin.value());
+        Optional<AssetEntity> savedAssetEntity = assetRepository.findByIsin(asset.getIsin().value());
         if (savedAssetEntity.isPresent()) {
             return assetMapper.toDomain(assetRepository.save(savedAssetEntity.get()));
         }

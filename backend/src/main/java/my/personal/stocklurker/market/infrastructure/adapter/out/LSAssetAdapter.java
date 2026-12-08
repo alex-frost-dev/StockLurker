@@ -25,6 +25,7 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.TemporalAccessor;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -37,6 +38,16 @@ public class LSAssetAdapter implements AssetPricePort {
     private final GetMarketByCodeUseCase getMarketByCodeUseCase;
 
     private static final String LS_MARKET_CODE = "LS";
+
+    private static final List<String> BID_SELECTORS = List.of(
+            "span[field=bid]",
+            ".informerhead span[field=mid]"
+    );
+
+    private static final List<String> ASK_SELECTORS = List.of(
+            "span[field=ask]",
+            ".informerhead span[field=mid]"
+    );
 
     private static final ZoneId LS_ZONE_ID = ZoneId.of("Europe/Berlin");
     private static final DateTimeFormatter DATE_TIME_FORMATTER = new DateTimeFormatterBuilder()
@@ -87,12 +98,22 @@ public class LSAssetAdapter implements AssetPricePort {
             logger.info("Sent request for scrapAssetPrice: {}", uriRequest);
 
             Document doc = Jsoup.parse(htmlResponse);
-            String rawBid = doc.select("span[field=bid]").text().trim();
-            String rawAsk = doc.select("span[field=ask]").text().trim();
-            String rawInstant = doc.select("span[field=midTime]").first().text().trim();
-            Element bidSpan = doc.select("span[field=bid]").first();
-            String rawCurrencySymbol = (bidSpan != null && bidSpan.parent() != null)
-                    ? bidSpan.parent().ownText().trim()
+
+            Element bidElement = selectFirstValidElement(doc, BID_SELECTORS);
+            Element askElement = selectFirstValidElement(doc, ASK_SELECTORS);
+
+            String rawBid = bidElement != null ? bidElement.text().trim() : "";
+            String rawAsk = askElement != null ? askElement.text().trim() : "";
+
+            Element timeElement = doc.select(".informerhead span[field=midTime]").first();
+            if (timeElement == null) {
+                timeElement = doc.select("span[field=midTime]").first();
+            }
+
+            String rawInstant = timeElement != null ? timeElement.text().trim() : "";
+
+            String rawCurrencySymbol = (bidElement != null && bidElement.parent() != null)
+                    ? bidElement.parent().ownText().trim()
                     : "€";
 
             BigDecimal bid = CurrencyUtils.parsePrice(rawBid);
@@ -112,6 +133,19 @@ public class LSAssetAdapter implements AssetPricePort {
         } catch (NullPointerException ex) {
             throw new AssetException(ErrorEnum.UNEXPECTED_ASSET_EXTRACTION_ERROR, isin.value());
         }
+    }
+
+    private Element selectFirstValidElement(Document doc, List<String> selectors) {
+        for (String selector : selectors) {
+            Element el = doc.selectFirst(selector);
+            if (el != null) {
+                String text = el.text().trim();
+                if (!text.isEmpty() && !"-".equals(text)) {
+                    return el;
+                }
+            }
+        }
+        return null;
     }
 
     private Optional<AssetInfoDTO> getLSAssetInfo(ISIN isin) {

@@ -35,7 +35,7 @@ public class PortfolioPositionJpaAdapter implements PortfolioPositionPort {
     @Override
     public PortfolioPosition save(PortfolioPosition portfolioPosition) {
         Optional<PortfolioPositionEntity> assetPortfolioEntityOpt =
-                repository.findByAssetIsin(portfolioPosition.asset.isin.value());
+                repository.findByAssetIsin(portfolioPosition.asset.getIsin().value());
 
         if (assetPortfolioEntityOpt.isPresent()) {
             PortfolioPositionEntity portfolioPositionEntity = assetPortfolioEntityOpt.get();

@@ -38,17 +38,17 @@ public class SaveAssetTransactionService implements SaveAssetTransactionUseCase 
     @Transactional
     public AssetTransaction execute(AddAssetTransactionCommand command) {
         Asset asset;
-        Optional<Asset> assetOpt = findAssetByIsinUseCase.execute(command.asset().isin);
+        Optional<Asset> assetOpt = findAssetByIsinUseCase.execute(command.asset().getIsin());
         if (assetOpt.isEmpty()) {
-            logger.info("The asset with ISIN '{}' does not exist in the DB. Creating one anew...", command.asset().isin.value());
+            logger.info("The asset with ISIN '{}' does not exist in the DB. Creating one anew...", command.asset().getIsin().value());
             try {
-                getAssetPriceUseCase.execute(command.asset().isin, command.market());
-                asset = saveAssetUseCase.execute(new SaveAssetCommand(command.asset().isin, command.asset().name, command.asset().description));
+                getAssetPriceUseCase.execute(command.asset().getIsin(), command.market());
+                asset = saveAssetUseCase.execute(new SaveAssetCommand(command.asset().getIsin(), command.asset().getName(), command.asset().getDescription()));
             } catch (NullPointerException ex1) {
-                logger.error(ErrorEnum.ISIN_NOT_FOUND_IN_MARKET.toString(), command.asset().isin, command.market().getCode());
-                throw new AssetException(ErrorEnum.ISIN_NOT_FOUND_IN_MARKET, command.asset().isin.toString(), command.market().getCode());
+                logger.error(ErrorEnum.ISIN_NOT_FOUND_IN_MARKET.toString(), command.asset().getIsin(), command.market().getCode());
+                throw new AssetException(ErrorEnum.ISIN_NOT_FOUND_IN_MARKET, command.asset().getIsin().toString(), command.market().getCode());
             } catch (AssetException ex2) {
-                throw new AssetException(ErrorEnum.BAD_ISIN_FORMAT, command.asset().isin.value());
+                throw new AssetException(ErrorEnum.BAD_ISIN_FORMAT, command.asset().getIsin().value());
             }
         } else {
             asset = assetOpt.get();
@@ -66,7 +66,7 @@ public class SaveAssetTransactionService implements SaveAssetTransactionUseCase 
         );
         assetTransaction = assetTransactionPort.save(assetTransaction);
 
-        Optional<PortfolioPosition> assetPortfolioOpt = portfolioPositionPort.findByISIN(assetTransaction.asset.isin);
+        Optional<PortfolioPosition> assetPortfolioOpt = portfolioPositionPort.findByISIN(assetTransaction.asset.getIsin());
         PortfolioPosition portfolioPosition;
         if (assetPortfolioOpt.isPresent()) {
             portfolioPosition = assetPortfolioOpt.get();
@@ -81,7 +81,7 @@ public class SaveAssetTransactionService implements SaveAssetTransactionUseCase 
                         null,
                         assetTransaction.market);
             } else {
-                throw new CustomException(ErrorEnum.NOT_ENOUGH_SHARES_TO_SELL, assetTransaction.asset.isin.value());
+                throw new CustomException(ErrorEnum.NOT_ENOUGH_SHARES_TO_SELL, assetTransaction.asset.getIsin().value());
             }
         }
         portfolioPositionPort.save(portfolioPosition);

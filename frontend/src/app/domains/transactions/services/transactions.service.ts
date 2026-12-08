@@ -48,6 +48,14 @@ export class TransactionsService {
     return this.http.post<ApiResponse<AssetTransactionDTO[]>>(this.apiUrl, transactionDTO);
   }
 
+  updateTransaction(transactionId: string, dto: AssetTransactionDTO): Observable<ApiResponse<AssetTransactionDTO>> {
+  return this.http.put<ApiResponse<AssetTransactionDTO>>(`${this.apiUrl}/${transactionId}`, dto).pipe(
+    tap(() => {
+      this.cachedEntry = null;
+    })
+  );
+}
+
   deleteTransaction(transactionId: string): Observable<ApiResponse<string>> {
     return this.http.delete<ApiResponse<string>>(`${this.apiUrl}/${transactionId}`);
   }

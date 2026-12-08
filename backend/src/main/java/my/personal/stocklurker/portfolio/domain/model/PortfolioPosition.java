@@ -25,7 +25,7 @@ public class PortfolioPosition {
 
     public Asset asset;
 
-    public BigDecimal shares;
+    public BigDecimal shares; // make shares Portfolio isolated, they must be calculated by each AssetTransaction and erased when shares = 0
 
     public BigDecimal averageBuyPrice;
 
@@ -41,7 +41,7 @@ public class PortfolioPosition {
             }
             case TransactionType.SELL: {
                 if (this.shares.doubleValue() < assetTransaction.shares.doubleValue()) {
-                    throw new PortfolioException(ErrorEnum.NOT_ENOUGH_SHARES_TO_SELL, assetTransaction.asset.isin.value());
+                    throw new PortfolioException(ErrorEnum.NOT_ENOUGH_SHARES_TO_SELL, assetTransaction.asset.getIsin().value());
                 }
                 this.sellShares(assetTransaction.shares);
                 this.resetAveragePriceIfSharesAreZero();

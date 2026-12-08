@@ -22,8 +22,8 @@ public class GetAllActivePortfolioAssetsService implements GetAllActivePortfolio
     public List<PortfolioPosition> execute(Market market) {
         List<PortfolioPosition> portfolioPositions = portfolioPositionPort.findAllWithSharesByMarket(market);
         for (PortfolioPosition position : portfolioPositions) {
-            position.setAverageBuyPrice(getAssetCostSinceAliveUseCase.execute(position.asset.isin));
-            position.setMarketPrice(getAssetPriceUseCase.execute(position.asset.isin, market).bid);
+            position.setAverageBuyPrice(getAssetCostSinceAliveUseCase.execute(position.getAsset().getIsin()));
+            position.setMarketPrice(getAssetPriceUseCase.execute(position.getAsset().getIsin(), market).getBid());
         }
         return portfolioPositions;
     }

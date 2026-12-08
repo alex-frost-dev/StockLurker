@@ -20,7 +20,6 @@ public class GetAssetPriceService implements GetAssetPriceUseCase {
 
     private final List<AssetPricePort> assetPriceAdapters;
 
-    private final AssetPricePort assetPricePort;
     private final AssetOnlineInfoMapper assetOnlineInfoMapper;
 
     public AssetPrice execute(ISIN isin, Market market) {

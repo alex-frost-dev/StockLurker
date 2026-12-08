@@ -29,6 +29,8 @@ export class TransactionMapper {
       },
       shares: position.shares,
       price: position.price,
+      tax: position.tax ?? 0,
+      commission: position.commission ?? 0,
       timestamp: position.timestamp.toISOString(),
       market: position.market,
       transactionType: position.transactionType

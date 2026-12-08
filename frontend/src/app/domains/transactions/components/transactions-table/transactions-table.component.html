@@ -81,9 +81,6 @@
                 <td class="px-6 py-4 font-mono font-bold text-slate-200">{{ position.asset.isin }}</td>
                 <td class="px-6 py-4 text-slate-300">
                   <div>{{ position.asset.name }}</div>
-                  @if (position.asset.description) {
-                    <div class="text-xs text-slate-500">{{ position.asset.description }}</div>
-                  }
                 </td>
                 <td class="px-6 py-4 text-center">
                   <span class="px-2 py-1 text-xs font-semibold rounded-md"
@@ -120,7 +117,7 @@
 
                     <!-- Delete Button -->
                     <button 
-                      (click)="onDelete(position, $event)" 
+                      (click)="openDeleteModal(position, $event)" 
                       class="p-1.5 text-slate-400 hover:text-red-400 bg-slate-800 hover:bg-red-950/80 rounded-lg transition-colors shadow-sm"
                       title="Delete transaction">
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -136,5 +133,232 @@
       </table>
     </div>
   </div>
+
+  <!-- Edit Transaction Modal -->
+  @if (transactionToEdit(); as editing) {
+    <div 
+      (click)="closeEditModal()"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+      <div 
+        (click)="$event.stopPropagation()"
+        class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+        
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+          <div>
+            <h3 class="text-base font-semibold text-slate-100">Edit Transaction</h3>
+            <p class="text-xs font-mono text-slate-400 mt-0.5">{{ editing.asset.isin }} — {{ editing.asset.name }}</p>
+          </div>
+
+          <button 
+            type="button"
+            (click)="closeEditModal()"
+            [disabled]="isSavingEdit()"
+            aria-label="Close modal"
+            class="text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg p-1.5 transition-colors disabled:opacity-50 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <form [formGroup]="editForm" (ngSubmit)="confirmEdit()" class="px-6 py-5 space-y-4">
+          @if (editErrorMessage()) {
+            <div class="p-3 bg-red-950/50 border border-red-800 text-red-200 rounded-lg text-xs">
+              {{ editErrorMessage() }}
+            </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Type*</label>
+              <select formControlName="transactionType"
+                      class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-slate-600">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Market*</label>
+              <select formControlName="market"
+                      class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-slate-600">
+                <option value="" disabled>Select a market...</option>
+                @for (market of markets(); track market.code) {
+                  <option [value]="market.code">{{ market.code }} - {{ market.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Shares*</label>
+              <input type="number" step="any" formControlName="shares"
+                     class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-slate-600">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Price (€)*</label>
+              <input type="number" step="any" formControlName="price"
+                     class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-slate-600">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Tax*</label>
+              <input type="number" step="any" formControlName="tax"
+                     class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-slate-600">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Commission*</label>
+              <input type="number" step="any" formControlName="commission"
+                     class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-slate-600">
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-300 mb-1">Timestamp*</label>
+              <input type="datetime-local" formControlName="timestamp"
+                     class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-slate-600">
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
+            <button 
+              type="button"
+              (click)="closeEditModal()"
+              [disabled]="isSavingEdit()"
+              class="px-4 py-2 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors disabled:opacity-50 cursor-pointer">
+              Cancel
+            </button>
+
+            <button 
+              type="submit"
+              [disabled]="isSavingEdit()"
+              class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors flex items-center space-x-2 disabled:opacity-50 cursor-pointer">
+              @if (isSavingEdit()) {
+                <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span>Saving...</span>
+              } @else {
+                <span>Save Changes</span>
+              }
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation Modal -->
+  @if (transactionToDelete(); as selected) {
+    <div 
+      (click)="closeDeleteModal()"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+      <div 
+        (click)="$event.stopPropagation()"
+        class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+        
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+          <div class="flex items-center space-x-2.5">
+            <div class="p-2 bg-red-950/80 border border-red-800/60 rounded-lg text-red-400">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </div>
+            <h3 class="text-base font-semibold text-slate-100">Confirm Transaction Deletion</h3>
+          </div>
+
+          <button 
+            type="button"
+            (click)="closeDeleteModal()"
+            [disabled]="isDeleting()"
+            aria-label="Close modal"
+            class="text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg p-1.5 transition-colors disabled:opacity-50 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="px-6 py-5 space-y-4">
+          <p class="text-sm text-slate-300">
+            Are you sure you want to delete this transaction? This action cannot be undone.
+          </p>
+
+          <!-- Transaction Details Card -->
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5 text-sm">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Asset</span>
+              <span class="font-medium text-slate-200 text-right">{{ selected.asset.name }}</span>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">ISIN</span>
+              <span class="font-mono font-semibold text-slate-200">{{ selected.asset.isin }}</span>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Type</span>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-md"
+                    [class.bg-emerald-950]="selected.transactionType === 'BUY'"
+                    [class.text-emerald-400]="selected.transactionType === 'BUY'"
+                    [class.bg-rose-950]="selected.transactionType === 'SELL'"
+                    [class.text-rose-400]="selected.transactionType === 'SELL'">
+                {{ selected.transactionType }}
+              </span>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Shares</span>
+              <span class="font-mono text-slate-200">{{ selected.shares | number:'1.0-4' }}</span>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Price</span>
+              <span class="font-mono text-slate-200">{{ selected.price | currency:'EUR':'symbol':'1.2-4' }}</span>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Market</span>
+              <span class="font-mono text-xs text-slate-300">{{ selected.market }}</span>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Timestamp</span>
+              <span class="text-xs text-slate-300">{{ selected.timestamp | date:'medium' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-end space-x-3 px-6 py-4 bg-slate-950/50 border-t border-slate-800">
+          <button 
+            type="button"
+            (click)="closeDeleteModal()"
+            [disabled]="isDeleting()"
+            class="px-4 py-2 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors disabled:opacity-50 cursor-pointer">
+            Cancel
+          </button>
+
+          <button 
+            type="button"
+            (click)="confirmDelete()"
+            [disabled]="isDeleting()"
+            class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors flex items-center space-x-2 disabled:opacity-50 cursor-pointer">
+            @if (isDeleting()) {
+              <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              <span>Deleting...</span>
+            } @else {
+              <span>Delete Transaction</span>
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
 
 </div>

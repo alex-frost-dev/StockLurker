@@ -11,8 +11,9 @@ public enum ErrorEnum {
     ISIN_NOT_FOUND_IN_MARKET("The asset with ISIN '{}' does not exist in the market '{}'"),
     BAD_ISIN_FORMAT("The ISIN '{}' is badly formatted"),
 
-    NOT_ENOUGH_SHARES_TO_SELL("The asset with ISIN '{}' can't be sold because it has not enough shares in the portfolio"),
+    NOT_ENOUGH_SHARES_TO_SELL("The asset with ISIN '{}' can't be sold because you have not enough shares in your portfolio"),
 
+    PORTFOLIO_ASSET_NOT_FOUND("The asset with ISIN {} was not found in the portfolio"),
     TRANSACTION_NOT_FOUND("Transaction with ID '{}' not found"),
     UNRECOGNIZED_TRANSACTION_TYPE("TransactionType code '{}' does not match with any known"),
     UNRECOGNIZED_CURRENCY("The currency symbol {} does not correlate to any valid symbols"),

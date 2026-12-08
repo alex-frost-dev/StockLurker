@@ -14,6 +14,8 @@ export interface TransactionPosition {
   asset: TransactionAsset;
   shares: number;
   price: number;
+  tax?: number;
+  commission?: number;
   timestamp: Date;
   market: string;
   transactionType: TransactionType;

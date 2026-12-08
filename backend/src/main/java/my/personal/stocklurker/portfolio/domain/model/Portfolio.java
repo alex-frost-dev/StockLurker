@@ -38,7 +38,7 @@ public class Portfolio {
 
     private PortfolioPosition getPortfolioAsset(Asset asset) {
         for (PortfolioPosition portfolioPosition : this.portfolioPositions) {
-            if (portfolioPosition.asset.isin.equals(asset.isin)) {
+            if (portfolioPosition.asset.getIsin().equals(asset.getIsin())) {
                 return portfolioPosition;
             }
         }
