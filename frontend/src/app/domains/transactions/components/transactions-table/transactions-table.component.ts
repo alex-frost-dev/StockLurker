@@ -1,4 +1,3 @@
-// src/app/domains/portfolio/components/portfolio-table/portfolio-table.component.ts
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { TransactionPosition } from '../../models/transactions.model';
@@ -15,23 +14,24 @@ export class TransactionsTableComponent implements OnInit {
   private transactionsService = inject(TransactionsService);
 
   transactions = signal<TransactionPosition[]>([]);
+  lastRefreshed = signal<Date | null>(null);
   isLoading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.loadTransactions();
+    this.loadTransactions(false);
   }
 
-  loadTransactions(): void {
+  loadTransactions(forceRefresh = false): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.transactionsService.getAllTransactions().subscribe({
-      next: (data) => {
-        data.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-        this.transactions.set(data);
+    this.transactionsService.getAllTransactions(forceRefresh).subscribe({
+      next: (entry) => {
+        this.transactions.set(entry.transactions);
+        this.lastRefreshed.set(entry.lastRefreshed);
         this.isLoading.set(false);
-        console.log('Loaded transactions:', data)
+        console.log('Loaded transactions:', entry.transactions);
       },
       error: (err) => {
         this.errorMessage.set('Failed to load portfolio transactions...');
@@ -57,7 +57,7 @@ export class TransactionsTableComponent implements OnInit {
     this.transactionsService.deleteTransaction(item.id).subscribe({
       next: (response) => {
         console.log('Transaction deleted successfully:', response);
-        this.loadTransactions();
+        this.loadTransactions(true);
       },
       error: (err) => {
         console.error('Failed to delete transaction:', err);

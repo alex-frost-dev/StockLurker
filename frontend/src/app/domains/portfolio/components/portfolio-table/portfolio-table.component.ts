@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, signal, effect } from '@angular/core';
-import { CommonModule, CurrencyPipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { PortfolioService } from '../../services/portfolio.service';
 import { Portfolio } from '../../models/portfolio.model';
 import { RouterLink } from '@angular/router';
@@ -9,7 +9,7 @@ import { formatCurrency } from '../../../../shared/utils/format.util';
 @Component({
   selector: 'app-portfolio-table',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, RouterLink],
+  imports: [CommonModule, CurrencyPipe, DatePipe, RouterLink],
   templateUrl: './portfolio-table.component.html',
   styleUrl: './portfolio-table.component.css'
 })
@@ -17,7 +17,8 @@ export class PortfolioTableComponent implements OnInit {
   private portfolioService = inject(PortfolioService);
   private marketService = inject(MarketService);
 
-  portfolio = signal<Portfolio>({ portfolioPositionSummary: []});
+  portfolio = signal<Portfolio>({ portfolioPositionSummary: [] });
+  lastRefreshed = signal<Date | null>(null);
   isLoading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
@@ -29,7 +30,7 @@ export class PortfolioTableComponent implements OnInit {
   private fadeTimeout: any;
 
   ngOnInit(): void {
-    this.loadPortfolio();
+    this.loadPortfolio(false);
   }
 
   copyToClipboard(text: string) {
@@ -63,13 +64,15 @@ export class PortfolioTableComponent implements OnInit {
     });
   }
 
-  loadPortfolio(): void {
+  loadPortfolio(forceRefresh = false): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
-    console.log('Loading portfolio for market:', this.marketService.currentMarket());
-    this.portfolioService.getPortfolio(this.marketService.currentMarket()).subscribe({
-      next: (data) => {
-        this.portfolio.set(data);
+    const marketCode = this.marketService.currentMarket();
+    console.log('Loading portfolio for market:', marketCode);
+    this.portfolioService.getPortfolio(marketCode, forceRefresh).subscribe({
+      next: (entry) => {
+        this.portfolio.set(entry.portfolio);
+        this.lastRefreshed.set(entry.lastRefreshed);
         this.isLoading.set(false);
       },
       error: (err) => {

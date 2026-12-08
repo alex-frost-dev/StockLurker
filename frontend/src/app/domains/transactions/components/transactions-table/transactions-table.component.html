@@ -1,7 +1,7 @@
 <div class="flex flex-col h-full space-y-4">
 
-  <!-- Header Action Bar (Add a la izquierda, Refresh a la derecha) -->
-  <div class="flex justify-between items-center">
+  <!-- Header Action Bar (Add a la izquierda, Refresh y Last refreshed a la derecha) -->
+  <div class="flex justify-between items-start">
     
     <!-- Botón Add new Transaction (Izquierda) -->
     <a routerLink="/transactions/add-transaction" 
@@ -12,16 +12,24 @@
       <span>New transaction</span>
     </a>
 
-    <!-- Botón Refresh (Derecha) -->
-    <button 
-      (click)="loadTransactions()"
-      [disabled]="isLoading()"
-      class="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 text-sm font-medium rounded-lg border border-slate-700 transition-colors disabled:opacity-50 cursor-pointer shadow-md">
-      <svg [class.animate-spin]="isLoading()" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-      </svg>
-      <span>{{ isLoading() ? 'Refreshing...' : 'Refresh' }}</span>
-    </button>
+    <!-- Derecha: Botón Refresh + Last refreshed debajo -->
+    <div class="flex flex-col items-end space-y-1">
+      <button 
+        (click)="loadTransactions(true)"
+        [disabled]="isLoading()"
+        class="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 text-sm font-medium rounded-lg border border-slate-700 transition-colors disabled:opacity-50 cursor-pointer shadow-md">
+        <svg [class.animate-spin]="isLoading()" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>{{ isLoading() ? 'Refreshing...' : 'Refresh' }}</span>
+      </button>
+
+      @if (lastRefreshed(); as refreshedAt) {
+        <span class="text-xs text-slate-400">
+          Last refreshed: {{ refreshedAt | date:'HH:mm:ss' }}
+        </span>
+      }
+    </div>
   </div>
 
   <!-- Error Banner -->

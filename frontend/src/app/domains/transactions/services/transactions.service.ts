@@ -1,25 +1,45 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, map, of, tap } from 'rxjs';
 import { TransactionMapper } from '../mappers/transactions.mapper';
 import { ApiResponse } from '../../../shared/models/api-response.model';
 import { TransactionPosition } from '../models/transactions.model';
 import { AddAssetTransactionRequest, AssetTransactionDTO } from '../dtos/transactions.dto';
+
+export interface CachedTransactionsEntry {
+  transactions: TransactionPosition[];
+  lastRefreshed: Date;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class TransactionsService {
   private http = inject(HttpClient);
-  
-  private readonly apiUrl = 'http://localhost:8080/api/v1/transaction';
 
-  getAllTransactions(): Observable<TransactionPosition[]> {
+  private readonly apiUrl = 'http://localhost:8080/api/v1/transaction';
+  private cachedEntry: CachedTransactionsEntry | null = null;
+
+  getAllTransactions(forceRefresh = false): Observable<CachedTransactionsEntry> {
+    if (!forceRefresh && this.cachedEntry !== null) {
+      return of(this.cachedEntry);
+    }
+
     return this.http.get<ApiResponse<AssetTransactionDTO[]>>(this.apiUrl).pipe(
       map(response => {
         const dtos = response.data ?? [];
         console.log('Fetched DTOs from backend:', dtos);
-        return dtos.map(dto => TransactionMapper.toDomain(dto));
+        const transactions = dtos
+          .map(dto => TransactionMapper.toDomain(dto))
+          .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+        return {
+          transactions,
+          lastRefreshed: new Date()
+        };
+      }),
+      tap(entry => {
+        this.cachedEntry = entry;
       })
     );
   }
