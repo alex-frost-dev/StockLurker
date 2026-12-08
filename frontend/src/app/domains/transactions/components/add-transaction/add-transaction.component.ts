@@ -53,8 +53,13 @@ export class AddTransactionComponent {
       }
     });
   }
+
+  clearErrorMessage(): void {
+    this.errorMessage.set(null);
+  }
   
   onIsinComplete(isin: string) {
+    isin = isin.toUpperCase();
     this.assetsService.getAssetOnineInfo(isin).subscribe({
       next: (asset) => {
         this.transactionForm.patchValue({
