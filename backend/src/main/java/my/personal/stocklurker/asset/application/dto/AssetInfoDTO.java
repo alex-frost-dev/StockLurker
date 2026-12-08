@@ -31,7 +31,7 @@ public class AssetInfoDTO {
 
     public String categoryName;
 
-    public long url;
+    public String url;
 
     public String link;
 }
